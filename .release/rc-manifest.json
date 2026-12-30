@@ -1,0 +1,21 @@
+{
+  "version": "1.0.1",
+  "rc": 1,
+  "branch": "rc/1.0.1-rc.1",
+  "baseMaster": "35a837bd36ae294668636fe252609cdb321ced05",
+  "baseTag": "v1.0.0",
+  "tasks": [
+    7
+  ],
+  "taskRepository": "ControleOnline/react-native-getnet-payment",
+  "frozen": true,
+  "repositories": {
+    "ControleOnline/react-native-getnet-payment": "ca6d69fe13e550e8e4739f1097f43c2e456ea785"
+  },
+  "sources": {
+    "task-7": "cb0457c6473a20857378b726fab141254e1ecc02"
+  },
+  "validation": {
+    "rc1": "Pacote agents-brain-community#574 em lote (Kim 24/12): so a renomeacao agents-mcp -> agents-brain-community, sem mudanca de codigo."
+  }
+}

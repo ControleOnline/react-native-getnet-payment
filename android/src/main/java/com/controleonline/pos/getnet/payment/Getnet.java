@@ -22,7 +22,7 @@ public class Getnet extends ReactContextBaseJavaModule {
     private static final String SCHEME = "getnet";
     private static final String AUTHORITY = "pagamento";
 
-    private Promise mPromise;
+    private volatile Promise mPromise;
     private final ReactApplicationContext mContext;
 
     public Getnet(ReactApplicationContext reactContext) {
@@ -42,14 +42,44 @@ public class Getnet extends ReactContextBaseJavaModule {
      */
     private String formatAmount(double amount) {
         long cents = Math.round(amount * 100);
-        return String.format("%012d", cents);
+        return String.format(java.util.Locale.ROOT, "%012d", cents);
+    }
+
+    // Never let another operation steal a pending activity result.
+    private synchronized boolean begin(Promise promise) {
+        if (mPromise != null) {
+            WritableMap error = Arguments.createMap();
+            error.putBoolean("success", false);
+            error.putString("result", "3");
+            error.putString("resultDetails", "Another Getnet operation is pending");
+            promise.resolve(error);
+            return false;
+        }
+        mPromise = promise;
+        return true;
+    }
+
+    // A distinct method lets JS detect an older native binary before charging.
+    @ReactMethod
+    public void paymentWithSplit(ReadableMap params, Promise promise) {
+        if (!begin(promise)) return;
+        try {
+            Activity activity = getCurrentActivity();
+            if (activity == null) throw new IllegalStateException("Activity not found");
+            activity.startActivityForResult(SplitPayment.intent(activity, params), REQUEST_CODE);
+        } catch (Exception e) {
+            rejectPromise(e.getMessage());
+        }
     }
 
     @ReactMethod
     public void payment(ReadableMap params, Promise promise) {
         try {
-            mPromise = promise;
+            if (!begin(promise)) return;
 
+            if (params.hasKey("splitPayloadRequest")) {
+                throw new IllegalArgumentException("Use paymentWithSplit for split transactions");
+            }
             double amount = params.getDouble("amount");
             String paymentType = params.getString("paymentType");
             String callerId = params.getString("callerId");
@@ -110,7 +140,7 @@ public class Getnet extends ReactContextBaseJavaModule {
     @ReactMethod
     public void refund(ReadableMap params, Promise promise) {
         try {
-            mPromise = promise;
+            if (!begin(promise)) return;
 
             double amount = params.getDouble("amount");
             if (amount <= 0) {
@@ -161,7 +191,7 @@ public class Getnet extends ReactContextBaseJavaModule {
     @ReactMethod
     public void reprint(Promise promise) {
         try {
-            mPromise = promise;
+            if (!begin(promise)) return;
 
             Uri uri = new Uri.Builder()
                     .scheme(SCHEME)
@@ -179,7 +209,7 @@ public class Getnet extends ReactContextBaseJavaModule {
     @ReactMethod
     public void checkStatus(String callerId, Promise promise) {
         try {
-            mPromise = promise;
+            if (!begin(promise)) return;
 
             if (callerId == null || callerId.isEmpty()) {
                 throw new Exception("callerId is required");
@@ -232,6 +262,8 @@ public class Getnet extends ReactContextBaseJavaModule {
             return params;
         }
 
+        String split = data.getStringExtra("splitPayloadResponse");
+        if (split != null) params.putString("splitPayloadResponse", split);
         String result = data.getStringExtra("result");
         params.putString("result", result != null ? result : "");
         params.putString("resultDetails", data.getStringExtra("resultDetails") != null ? data.getStringExtra("resultDetails") : "");

@@ -152,3 +152,45 @@ Consulta o status de uma transação pelo `callerId`.
 ## License
 
 MIT
+
+## Split Getnet no POS Digital
+
+Use `paymentWithSplit` apenas com Marketplace habilitado e subsellers aprovados
+pela Getnet. O aplicativo host precisa implementar os atalhos de pagamento e
+estorno e declarar `priority_pay=1`. A biblioteca não ativa essa opção no app.
+A integração v3 envia `splitPayloadRequest` como string JSON nos extras do
+Intent, com crédito ou débito e sem extraData ou extraScreens.
+
+O adaptador de ui-common recebe o argumento separado `split` em
+`runConfiguredGatewayPayment`. Exemplo fictício para total de R$ 100,00
+e comissão de 10% para a âncora, antes de tarifas:
+
+```js
+const split = {
+  marketplaceId: 'demo',
+  orderId: 'TESTE001',
+  recipients: [{
+    id: '7000001',
+    items: [{
+      id: 'L1', description: 'Lavagem', amountCents: 10000,
+      commission: {percent: '10'},
+    }],
+  }],
+};
+```
+
+Obtenha o plano de uma fonte confiável do pedido. Em franquias com divisão
+obrigatória, bloqueie o checkout se o plano faltar. A ausência do argumento
+mantém o pagamento comum para os demais clientes. Use um único formato de
+comissão por venda. Para uma comissão fixa de R$ 10,00, use
+`commission: {amountCents: 1000}`. Sem comissão explícita, confirme a
+configuração comercial com a Getnet.
+
+O módulo devolve o campo bruto `splitPayloadResponse` quando disponível.
+Após aprovação, o adaptador classifica o retorno em `response.split.status`.
+`acknowledged` indica resposta correlacionada e não comprova liquidação.
+Em `pending_reconciliation`, preserve os identificadores, encaminhe a venda
+para conciliação e nunca repita a cobrança para obter um comprovante.
+O aplicativo é responsável pela persistência e conciliação.
+
+[Guia do split Getnet](https://getstore.getnet.com.br/docs/integracao-pagamento/split-pagamento/)

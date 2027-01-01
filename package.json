@@ -1,6 +1,6 @@
 {
   "name": "@controleonline/react-native-getnet-payment",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "React Native module for Getnet POS payments via deeplink",
   "main": "index.js",
   "files": [

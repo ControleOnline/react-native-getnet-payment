@@ -1,0 +1,25 @@
+// CI-only Gradle host for the library in ../../android.
+// The library is normally built inside a React Native app, which provides the
+// Android Gradle Plugin version, repositories and the react-native artifact.
+// This host supplies them so the JVM unit tests can run in GitHub Actions.
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+    plugins {
+        id 'com.android.library' version '8.7.3'
+    }
+}
+
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = 'react-native-getnet-payment-ci'
+include ':getnet'
+project(':getnet').projectDir = new File(settingsDir, '../../android')

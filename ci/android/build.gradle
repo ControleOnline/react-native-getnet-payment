@@ -1,0 +1,10 @@
+// A React Native app substitutes the unversioned 'com.facebook.react:react-native'
+// dependency through its Gradle plugin. Without an app, pin a published
+// react-android whose minSdk (21) fits the library's minSdk (22).
+subprojects {
+    configurations.configureEach {
+        resolutionStrategy.dependencySubstitution {
+            substitute module('com.facebook.react:react-native') using module('com.facebook.react:react-android:0.72.17')
+        }
+    }
+}

@@ -1,0 +1,3 @@
+android/build/
+ci/android/.gradle/
+ci/android/build/
